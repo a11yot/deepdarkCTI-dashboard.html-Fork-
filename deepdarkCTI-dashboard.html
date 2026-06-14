@@ -1,0 +1,608 @@
+(deepdarkCTI-dashboard.html)<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>deepdarkCTI — CTI Dashboard</title>
+<link href="https://fonts.googleapis.com/css2?family=Share+Tech+Mono&family=Rajdhani:wght@300;500;700&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --bg: #050a0f;
+    --surface: #0a1520;
+    --surface2: #0d1e2e;
+    --border: #1a3a5c;
+    --accent: #00d4ff;
+    --accent2: #ff4060;
+    --accent3: #39ff14;
+    --text: #c8e0f0;
+    --muted: #4a7090;
+    --mono: 'Share Tech Mono', monospace;
+    --sans: 'Rajdhani', sans-serif;
+  }
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+  body {
+    background: var(--bg);
+    color: var(--text);
+    font-family: var(--sans);
+    min-height: 100vh;
+    overflow-x: hidden;
+  }
+  body::before {
+    content: '';
+    position: fixed;
+    inset: 0;
+    background-image:
+      linear-gradient(rgba(0,212,255,0.03) 1px, transparent 1px),
+      linear-gradient(90deg, rgba(0,212,255,0.03) 1px, transparent 1px);
+    background-size: 40px 40px;
+    pointer-events: none;
+    z-index: 0;
+  }
+  .wrap {
+    position: relative; z-index: 1;
+    max-width: 1100px; margin: 0 auto; padding: 28px 20px;
+  }
+
+  /* HEADER */
+  .header {
+    display: flex; align-items: flex-end; justify-content: space-between;
+    border-left: 3px solid var(--accent); padding-left: 18px;
+    margin-bottom: 24px; flex-wrap: wrap; gap: 12px;
+  }
+  .header-left {}
+  .header-eyebrow { font-family: var(--mono); font-size: 10px; color: var(--accent); letter-spacing: 3px; margin-bottom: 4px; }
+  .header h1 { font-size: 34px; font-weight: 700; letter-spacing: 1px; color: #fff; line-height: 1; }
+  .header h1 span { color: var(--accent); }
+  .header-sub { font-family: var(--mono); font-size: 11px; color: var(--muted); margin-top: 5px; }
+  .header-actions { display: flex; gap: 10px; align-items: center; }
+  .btn {
+    font-family: var(--mono); font-size: 11px; letter-spacing: 1px;
+    border: 1px solid var(--border); background: transparent;
+    color: var(--accent); padding: 6px 14px; border-radius: 3px;
+    cursor: pointer; transition: all 0.2s; text-decoration: none; display: inline-block;
+  }
+  .btn:hover { background: rgba(0,212,255,0.1); border-color: var(--accent); }
+  .btn.primary { border-color: var(--accent); }
+
+  /* STATUS */
+  .status-bar {
+    display: flex; align-items: center; gap: 12px;
+    padding: 8px 14px; background: var(--surface);
+    border: 1px solid var(--border); border-radius: 4px;
+    font-family: var(--mono); font-size: 11px; margin-bottom: 20px;
+  }
+  .dot { width: 7px; height: 7px; border-radius: 50%; flex-shrink: 0; }
+  .dot.ok { background: var(--accent3); box-shadow: 0 0 7px var(--accent3); }
+  .dot.loading { background: var(--accent); box-shadow: 0 0 7px var(--accent); animation: pulse 1s infinite; }
+  .dot.error { background: var(--accent2); box-shadow: 0 0 7px var(--accent2); }
+  .status-txt { color: var(--muted); }
+  .status-txt b { color: var(--text); font-weight: normal; }
+  .ml { margin-left: auto; }
+
+  /* TABS */
+  .tabs {
+    display: flex; gap: 2px; margin-bottom: 20px;
+    border-bottom: 1px solid var(--border);
+  }
+  .tab {
+    font-family: var(--mono); font-size: 11px; letter-spacing: 2px;
+    padding: 8px 18px; cursor: pointer; color: var(--muted);
+    border: 1px solid transparent; border-bottom: none;
+    border-radius: 4px 4px 0 0; transition: all 0.15s;
+    text-transform: uppercase; background: transparent;
+  }
+  .tab:hover { color: var(--text); }
+  .tab.active {
+    color: var(--accent); border-color: var(--border);
+    background: var(--surface); margin-bottom: -1px;
+    border-bottom: 1px solid var(--surface);
+  }
+
+  /* PANELS */
+  .panel { display: none; }
+  .panel.active { display: block; }
+
+  /* STATS GRID */
+  .stats-grid {
+    display: grid; grid-template-columns: repeat(4, 1fr);
+    gap: 10px; margin-bottom: 16px;
+  }
+  @media(max-width:600px){ .stats-grid { grid-template-columns: repeat(2,1fr); } }
+  .stat-card {
+    background: var(--surface); border: 1px solid var(--border);
+    border-radius: 4px; padding: 14px 16px; position: relative; overflow: hidden;
+  }
+  .stat-card::before {
+    content:''; position:absolute; top:0; left:0; right:0; height:2px;
+    background: var(--accent); opacity: 0.4;
+  }
+  .stat-label { font-family: var(--mono); font-size: 9px; color: var(--muted); letter-spacing: 2px; text-transform: uppercase; margin-bottom: 6px; }
+  .stat-value { font-size: 26px; font-weight: 700; color: #fff; line-height: 1; }
+  .stat-icon { position: absolute; top: 12px; right: 12px; font-size: 16px; opacity: 0.3; }
+
+  /* INFO GRID */
+  .info-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-bottom: 16px; }
+  @media(max-width:600px){ .info-grid { grid-template-columns:1fr; } }
+  .card { background: var(--surface); border: 1px solid var(--border); border-radius: 4px; padding: 16px; }
+  .card-title { font-family: var(--mono); font-size: 9px; color: var(--accent); letter-spacing: 3px; text-transform: uppercase; margin-bottom: 12px; padding-bottom: 8px; border-bottom: 1px solid var(--border); }
+  .row { display: flex; justify-content: space-between; align-items: center; padding: 5px 0; border-bottom: 1px solid rgba(26,58,92,0.4); font-size: 13px; }
+  .row:last-child { border-bottom: none; }
+  .rl { color: var(--muted); font-family: var(--mono); font-size: 10px; }
+  .rv { color: var(--text); }
+  .rv.g { color: var(--accent3); }
+  .rv.b { color: var(--accent); }
+
+  .desc-card { background: var(--surface); border: 1px solid var(--border); border-radius: 4px; padding: 16px; margin-bottom: 16px; }
+  .desc-text { font-size: 14px; line-height: 1.7; color: var(--text); }
+  .topics { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 12px; }
+  .topic { font-family: var(--mono); font-size: 10px; color: var(--accent); border: 1px solid rgba(0,212,255,0.25); background: rgba(0,212,255,0.05); padding: 2px 9px; border-radius: 2px; }
+
+  /* COMMITS */
+  .commit-list { background: var(--surface); border: 1px solid var(--border); border-radius: 4px; margin-bottom: 16px; overflow: hidden; }
+  .commit-item { display: flex; gap: 12px; padding: 10px 16px; border-bottom: 1px solid rgba(26,58,92,0.4); align-items: flex-start; }
+  .commit-item:last-child { border-bottom: none; }
+  .commit-item:hover { background: var(--surface2); }
+  .sha { font-family: var(--mono); font-size: 10px; color: var(--accent); background: rgba(0,212,255,0.08); padding: 2px 6px; border-radius: 2px; flex-shrink: 0; margin-top: 1px; }
+  .cmsg { flex: 1; font-size: 13px; color: var(--text); line-height: 1.4; }
+  .caut { font-family: var(--mono); font-size: 10px; color: var(--accent3); flex-shrink: 0; }
+  .cdate { font-family: var(--mono); font-size: 10px; color: var(--muted); flex-shrink: 0; }
+
+  /* FILE EXPLORER */
+  .explorer { background: var(--surface); border: 1px solid var(--border); border-radius: 4px; overflow: hidden; }
+  .explorer-header {
+    display: flex; align-items: center; gap: 10px;
+    padding: 10px 16px; border-bottom: 1px solid var(--border);
+    background: var(--surface2); flex-wrap: wrap; gap: 8px;
+  }
+  .breadcrumb { font-family: var(--mono); font-size: 11px; color: var(--muted); display: flex; align-items: center; gap: 4px; flex: 1; min-width: 0; flex-wrap: wrap; }
+  .breadcrumb .crumb { color: var(--accent); cursor: pointer; }
+  .breadcrumb .crumb:hover { text-decoration: underline; }
+  .breadcrumb .sep { color: var(--border); }
+  .back-btn {
+    font-family: var(--mono); font-size: 10px; color: var(--muted);
+    background: transparent; border: 1px solid var(--border);
+    padding: 3px 10px; border-radius: 2px; cursor: pointer;
+  }
+  .back-btn:hover { color: var(--text); border-color: var(--muted); }
+  .file-list {}
+  .file-item {
+    display: flex; align-items: center; gap: 12px;
+    padding: 8px 16px; border-bottom: 1px solid rgba(26,58,92,0.3);
+    cursor: pointer; transition: background 0.1s;
+  }
+  .file-item:last-child { border-bottom: none; }
+  .file-item:hover { background: var(--surface2); }
+  .file-icon { font-size: 14px; flex-shrink: 0; width: 20px; text-align: center; }
+  .file-name { font-family: var(--mono); font-size: 12px; color: var(--text); flex: 1; }
+  .file-name.dir { color: var(--accent); }
+  .file-size { font-family: var(--mono); font-size: 10px; color: var(--muted); flex-shrink: 0; }
+  .file-date { font-family: var(--mono); font-size: 10px; color: var(--muted); flex-shrink: 0; width: 90px; text-align: right; }
+
+  /* FILE VIEWER */
+  .file-viewer { display: none; }
+  .file-viewer.active { display: block; }
+  .file-viewer-header {
+    display: flex; align-items: center; gap: 12px;
+    padding: 10px 16px; border-bottom: 1px solid var(--border);
+    background: var(--surface2);
+  }
+  .file-viewer-name { font-family: var(--mono); font-size: 12px; color: var(--accent); flex: 1; }
+  .file-viewer-meta { font-family: var(--mono); font-size: 10px; color: var(--muted); }
+  .file-content {
+    padding: 16px; overflow-x: auto; max-height: 600px; overflow-y: auto;
+  }
+  .file-content pre {
+    font-family: var(--mono); font-size: 12px; color: var(--text);
+    line-height: 1.6; white-space: pre-wrap; word-break: break-all;
+  }
+  .file-content.markdown { padding: 20px 24px; }
+  .file-content.markdown h1 { font-size: 22px; color: #fff; margin: 0 0 14px; font-family: var(--sans); }
+  .file-content.markdown h2 { font-size: 17px; color: var(--accent); margin: 18px 0 10px; font-family: var(--sans); border-bottom: 1px solid var(--border); padding-bottom: 6px; }
+  .file-content.markdown h3 { font-size: 14px; color: var(--text); margin: 14px 0 8px; font-family: var(--sans); }
+  .file-content.markdown p { font-size: 13px; line-height: 1.8; margin: 0 0 10px; }
+  .file-content.markdown a { color: var(--accent); }
+  .file-content.markdown code { font-family: var(--mono); font-size: 11px; background: var(--surface2); padding: 1px 5px; border-radius: 2px; color: var(--accent3); }
+  .file-content.markdown pre { background: var(--surface2); padding: 12px; border-radius: 4px; margin: 10px 0; }
+  .file-content.markdown pre code { background: none; padding: 0; }
+  .file-content.markdown ul, .file-content.markdown ol { padding-left: 20px; margin: 8px 0; }
+  .file-content.markdown li { font-size: 13px; line-height: 1.7; margin: 2px 0; }
+  .file-content.markdown table { width: 100%; border-collapse: collapse; margin: 10px 0; font-size: 12px; }
+  .file-content.markdown th { background: var(--surface2); color: var(--accent); padding: 7px 10px; text-align: left; border: 1px solid var(--border); font-family: var(--mono); font-size: 10px; letter-spacing: 1px; }
+  .file-content.markdown td { padding: 6px 10px; border: 1px solid var(--border); color: var(--text); vertical-align: top; }
+  .file-content.markdown tr:nth-child(even) td { background: rgba(10,21,32,0.6); }
+  .file-content.markdown img { max-width: 100%; border-radius: 4px; margin: 8px 0; }
+  .file-content.markdown blockquote { border-left: 3px solid var(--accent); padding-left: 12px; color: var(--muted); margin: 10px 0; }
+  .file-content.markdown hr { border: none; border-top: 1px solid var(--border); margin: 16px 0; }
+
+  .binary-msg { padding: 30px; text-align: center; font-family: var(--mono); font-size: 12px; color: var(--muted); }
+
+  /* SKELETON */
+  .skel { background: linear-gradient(90deg, var(--surface) 25%, var(--surface2) 50%, var(--surface) 75%); background-size: 200% 100%; animation: shimmer 1.5s infinite; border-radius: 3px; height: 13px; }
+
+  /* SPINNER */
+  .spinner { display: inline-block; width: 14px; height: 14px; border: 2px solid var(--border); border-top-color: var(--accent); border-radius: 50%; animation: spin 0.6s linear infinite; }
+
+  .loading-row { display: flex; align-items: center; justify-content: center; gap: 10px; padding: 28px; font-family: var(--mono); font-size: 12px; color: var(--muted); }
+
+  @keyframes shimmer { to { background-position: -200% 0; } }
+  @keyframes pulse { 0%,100%{opacity:1} 50%{opacity:0.3} }
+  @keyframes spin { to { transform: rotate(360deg); } }
+  @keyframes fadeIn { from{opacity:0;transform:translateY(6px)} to{opacity:1;transform:none} }
+  .fade { animation: fadeIn 0.3s ease; }
+</style>
+</head>
+<body>
+<div class="wrap">
+
+  <div class="header">
+    <div class="header-left">
+      <div class="header-eyebrow">// GITHUB INTEL FEED</div>
+      <h1>deep<span>dark</span>CTI</h1>
+      <div class="header-sub">fastfire / deepdarkCTI — Cyber Threat Intelligence</div>
+    </div>
+    <div class="header-actions">
+      <a class="btn primary" href="https://github.com/fastfire/deepdarkCTI" target="_blank">⟶ GitHub</a>
+      <button class="btn" onclick="loadAll()">⟳ Actualizar</button>
+    </div>
+  </div>
+
+  <div class="status-bar">
+    <div class="dot loading" id="dot"></div>
+    <span class="status-txt" id="statusTxt">Conectando…</span>
+  </div>
+
+  <div class="tabs">
+    <button class="tab active" onclick="switchTab('overview')">Overview</button>
+    <button class="tab" onclick="switchTab('commits')">Commits</button>
+    <button class="tab" onclick="switchTab('files')">Explorador</button>
+  </div>
+
+  <!-- OVERVIEW -->
+  <div class="panel active" id="tab-overview">
+    <div class="stats-grid" id="statsGrid">
+      <div class="stat-card"><div class="stat-label">Stars</div><div class="skel" style="width:50px;height:26px;margin-top:4px"></div></div>
+      <div class="stat-card"><div class="stat-label">Forks</div><div class="skel" style="width:40px;height:26px;margin-top:4px"></div></div>
+      <div class="stat-card"><div class="stat-label">Watchers</div><div class="skel" style="width:40px;height:26px;margin-top:4px"></div></div>
+      <div class="stat-card"><div class="stat-label">Issues</div><div class="skel" style="width:30px;height:26px;margin-top:4px"></div></div>
+    </div>
+    <div id="infoGrid"></div>
+    <div id="descSection"></div>
+  </div>
+
+  <!-- COMMITS -->
+  <div class="panel" id="tab-commits">
+    <div class="card">
+      <div class="card-title">// Commits recientes</div>
+      <div id="commitsList"><div class="loading-row"><div class="spinner"></div> Cargando commits…</div></div>
+    </div>
+  </div>
+
+  <!-- FILES -->
+  <div class="panel" id="tab-files">
+    <div class="explorer" id="explorer">
+      <div class="explorer-header">
+        <div class="breadcrumb" id="breadcrumb"><span class="crumb" onclick="navTo('')">root</span></div>
+        <button class="back-btn" id="backBtn" onclick="goBack()" style="display:none">← Atrás</button>
+      </div>
+      <div id="fileList"><div class="loading-row"><div class="spinner"></div> Cargando repositorio…</div></div>
+      <div class="file-viewer" id="fileViewer">
+        <div class="file-viewer-header">
+          <span class="file-viewer-name" id="viewerName"></span>
+          <span class="file-viewer-meta" id="viewerMeta"></span>
+          <button class="back-btn" onclick="closeViewer()">← Volver</button>
+        </div>
+        <div class="file-content" id="viewerContent"></div>
+      </div>
+    </div>
+  </div>
+
+</div>
+
+<script>
+const REPO = 'fastfire/deepdarkCTI';
+const API  = 'https://api.github.com/repos/' + REPO;
+const RAW  = 'https://raw.githubusercontent.com/' + REPO + '/main/';
+
+// ── helpers ──────────────────────────────────────────────────────────────────
+const $ = id => document.getElementById(id);
+
+function fmt(n) { return n >= 1000 ? (n/1000).toFixed(1)+'k' : n; }
+
+function ago(d) {
+  const m = Math.floor((Date.now() - new Date(d)) / 60000);
+  if (m < 60) return m + 'm ago';
+  const h = Math.floor(m/60);
+  if (h < 24) return h + 'h ago';
+  const dy = Math.floor(h/24);
+  if (dy < 30) return dy + 'd ago';
+  return new Date(d).toLocaleDateString('es-ES');
+}
+
+function fmtSize(bytes) {
+  if (!bytes) return '';
+  if (bytes < 1024) return bytes + ' B';
+  if (bytes < 1024*1024) return (bytes/1024).toFixed(1) + ' KB';
+  return (bytes/1024/1024).toFixed(1) + ' MB';
+}
+
+async function api(url) {
+  const r = await fetch(url, { headers: { Accept: 'application/vnd.github.v3+json' }});
+  if (!r.ok) throw new Error('HTTP ' + r.status);
+  return r.json();
+}
+
+function setStatus(state, msg) {
+  $('dot').className = 'dot ' + state;
+  $('statusTxt').innerHTML = msg;
+}
+
+// ── tabs ──────────────────────────────────────────────────────────────────────
+function switchTab(name) {
+  document.querySelectorAll('.panel').forEach(p => p.classList.remove('active'));
+  document.querySelectorAll('.tab').forEach(t => t.classList.remove('active'));
+  $('tab-' + name).classList.add('active');
+  event.target.classList.add('active');
+  if (name === 'files' && !filesLoaded) { filesLoaded = true; navTo(''); }
+}
+
+// ── overview ──────────────────────────────────────────────────────────────────
+function renderStats(d) {
+  $('statsGrid').innerHTML = `
+    <div class="stat-card fade"><div class="stat-label">Stars</div><div class="stat-value">${fmt(d.stargazers_count)}</div><div class="stat-icon">★</div></div>
+    <div class="stat-card fade"><div class="stat-label">Forks</div><div class="stat-value">${fmt(d.forks_count)}</div><div class="stat-icon">⑂</div></div>
+    <div class="stat-card fade"><div class="stat-label">Watchers</div><div class="stat-value">${fmt(d.subscribers_count ?? d.watchers_count)}</div><div class="stat-icon">◉</div></div>
+    <div class="stat-card fade"><div class="stat-label">Issues</div><div class="stat-value">${fmt(d.open_issues_count)}</div><div class="stat-icon">⚑</div></div>
+  `;
+}
+
+function renderInfo(d) {
+  $('infoGrid').innerHTML = `
+  <div class="info-grid fade">
+    <div class="card">
+      <div class="card-title">// Repositorio</div>
+      <div class="row"><span class="rl">Licencia</span><span class="rv b">${d.license?.spdx_id ?? 'N/A'}</span></div>
+      <div class="row"><span class="rl">Lenguaje</span><span class="rv">${d.language ?? 'N/A'}</span></div>
+      <div class="row"><span class="rl">Rama default</span><span class="rv">${d.default_branch}</span></div>
+      <div class="row"><span class="rl">Tamaño</span><span class="rv">${(d.size/1024).toFixed(1)} MB</span></div>
+    </div>
+    <div class="card">
+      <div class="card-title">// Actividad</div>
+      <div class="row"><span class="rl">Creado</span><span class="rv">${new Date(d.created_at).toLocaleDateString('es-ES')}</span></div>
+      <div class="row"><span class="rl">Actualizado</span><span class="rv b">${ago(d.updated_at)}</span></div>
+      <div class="row"><span class="rl">Último push</span><span class="rv g">${ago(d.pushed_at)}</span></div>
+      <div class="row"><span class="rl">Issues abiertos</span><span class="rv">${d.open_issues_count}</span></div>
+    </div>
+  </div>`;
+
+  const topics = (d.topics||[]).map(t=>`<span class="topic">${t}</span>`).join('');
+  $('descSection').innerHTML = `
+  <div class="desc-card fade">
+    <div class="card-title">// Descripción</div>
+    <div class="desc-text">${d.description ?? 'Sin descripción.'}</div>
+    ${topics ? `<div class="topics">${topics}</div>` : ''}
+  </div>`;
+}
+
+// ── commits ───────────────────────────────────────────────────────────────────
+function renderCommits(commits) {
+  const rows = commits.map(c => `
+    <div class="commit-item fade">
+      <span class="sha">${c.sha.substring(0,7)}</span>
+      <span class="cmsg">${c.commit.message.split('\n')[0].substring(0,90)}</span>
+      <span class="caut">${(c.commit.author.name||'').substring(0,16)}</span>
+      <span class="cdate">${ago(c.commit.author.date)}</span>
+    </div>`).join('');
+  $('commitsList').innerHTML = rows;
+}
+
+// ── file explorer ─────────────────────────────────────────────────────────────
+let currentPath = '';
+let pathHistory = [];
+let filesLoaded = false;
+
+const FILE_ICONS = {
+  dir: '📁',
+  md: '📄', txt: '📄', csv: '📋', json: '📋', xml: '📋',
+  py: '🐍', js: '⚡', sh: '⚙️', yaml: 'yml', yml: '📋',
+  png: '🖼️', jpg: '🖼️', jpeg: '🖼️', gif: '🖼️', svg: '🖼️',
+  pdf: '📕', zip: '📦', gz: '📦', tar: '📦',
+  default: '📄'
+};
+
+function getIcon(item) {
+  if (item.type === 'dir') return FILE_ICONS.dir;
+  const ext = (item.name.split('.').pop()||'').toLowerCase();
+  return FILE_ICONS[ext] || FILE_ICONS.default;
+}
+
+function buildBreadcrumb(path) {
+  if (!path) { $('breadcrumb').innerHTML = `<span class="crumb" onclick="navTo('')">root</span>`; return; }
+  const parts = path.split('/');
+  let html = `<span class="crumb" onclick="navTo('')">root</span>`;
+  parts.forEach((p, i) => {
+    const partPath = parts.slice(0, i+1).join('/');
+    html += `<span class="sep">/</span><span class="crumb" onclick="navTo('${partPath}')">${p}</span>`;
+  });
+  $('breadcrumb').innerHTML = html;
+}
+
+async function navTo(path) {
+  if (currentPath !== path) {
+    if (currentPath !== null) pathHistory.push(currentPath);
+  }
+  currentPath = path;
+  $('backBtn').style.display = pathHistory.length ? 'block' : 'none';
+  buildBreadcrumb(path);
+  closeViewer();
+
+  $('fileList').innerHTML = `<div class="loading-row"><div class="spinner"></div> Cargando…</div>`;
+
+  try {
+    const url = path ? `${API}/contents/${path}` : `${API}/contents`;
+    const items = await api(url);
+    const sorted = [...items].sort((a,b) => {
+      if (a.type === b.type) return a.name.localeCompare(b.name);
+      return a.type === 'dir' ? -1 : 1;
+    });
+
+    if (!sorted.length) {
+      $('fileList').innerHTML = `<div class="loading-row" style="color:var(--muted)">Carpeta vacía</div>`;
+      return;
+    }
+
+    const rows = sorted.map(item => `
+      <div class="file-item fade" onclick="handleItem(${JSON.stringify({
+        name: item.name, type: item.type,
+        path: item.path, size: item.size,
+        download_url: item.download_url||''
+      }).replace(/"/g,'&quot;')})">
+        <span class="file-icon">${getIcon(item)}</span>
+        <span class="file-name ${item.type==='dir'?'dir':''}">${item.name}</span>
+        <span class="file-size">${item.type==='file' ? fmtSize(item.size) : ''}</span>
+      </div>`).join('');
+
+    $('fileList').innerHTML = rows;
+  } catch(e) {
+    $('fileList').innerHTML = `<div class="loading-row" style="color:var(--accent2)">Error: ${e.message}</div>`;
+  }
+}
+
+function goBack() {
+  if (!pathHistory.length) return;
+  const prev = pathHistory.pop();
+  currentPath = null;
+  navTo(prev);
+}
+
+function handleItem(item) {
+  if (item.type === 'dir') { navTo(item.path); return; }
+  openFile(item);
+}
+
+async function openFile(item) {
+  $('fileViewer').classList.add('active');
+  $('fileList').style.display = 'none';
+  $('viewerName').textContent = item.path;
+  $('viewerMeta').textContent = fmtSize(item.size);
+  $('viewerContent').innerHTML = `<div class="loading-row"><div class="spinner"></div> Cargando archivo…</div>`;
+  $('viewerContent').className = 'file-content';
+
+  const ext = (item.name.split('.').pop()||'').toLowerCase();
+  const textTypes = ['md','txt','csv','json','xml','py','js','sh','yaml','yml','ini','cfg','conf','toml','rb','go','rs','c','cpp','h','java','ts','html','css','sql','log','gitignore','env','bat','ps1'];
+  const imgTypes = ['png','jpg','jpeg','gif','svg','webp'];
+
+  if (imgTypes.includes(ext)) {
+    $('viewerContent').innerHTML = `<div style="padding:20px;text-align:center"><img src="${item.download_url}" style="max-width:100%;border-radius:4px" /></div>`;
+    return;
+  }
+
+  if (!textTypes.includes(ext) && item.size > 200000) {
+    $('viewerContent').innerHTML = `<div class="binary-msg">⚠ Archivo binario o demasiado grande (${fmtSize(item.size)})<br><br><a href="${item.download_url}" target="_blank" style="color:var(--accent)">Abrir en GitHub →</a></div>`;
+    return;
+  }
+
+  try {
+    const url = item.download_url || `https://raw.githubusercontent.com/${REPO}/main/${item.path}`;
+    const resp = await fetch(url);
+    if (!resp.ok) throw new Error('HTTP ' + resp.status);
+    const text = await resp.text();
+
+    if (ext === 'md') {
+      $('viewerContent').className = 'file-content markdown';
+      $('viewerContent').innerHTML = renderMarkdown(text);
+    } else {
+      $('viewerContent').className = 'file-content';
+      $('viewerContent').innerHTML = `<pre>${escHtml(text)}</pre>`;
+    }
+  } catch(e) {
+    $('viewerContent').innerHTML = `<div class="binary-msg">Error al cargar: ${e.message}<br><br><a href="https://github.com/${REPO}/blob/main/${item.path}" target="_blank" style="color:var(--accent)">Ver en GitHub →</a></div>`;
+  }
+}
+
+function closeViewer() {
+  $('fileViewer').classList.remove('active');
+  $('fileList').style.display = 'block';
+}
+
+function escHtml(s) {
+  return s.replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');
+}
+
+// ── very lightweight markdown renderer ───────────────────────────────────────
+function renderMarkdown(md) {
+  let html = escHtml(md);
+
+  // code blocks
+  html = html.replace(/```[\w]*\n?([\s\S]*?)```/g, (_, c) => `<pre><code>${c}</code></pre>`);
+  // inline code
+  html = html.replace(/`([^`]+)`/g, '<code>$1</code>');
+  // headings
+  html = html.replace(/^### (.+)$/gm, '<h3>$1</h3>');
+  html = html.replace(/^## (.+)$/gm, '<h2>$1</h2>');
+  html = html.replace(/^# (.+)$/gm, '<h1>$1</h1>');
+  // bold / italic
+  html = html.replace(/\*\*(.+?)\*\*/g, '<strong>$1</strong>');
+  html = html.replace(/\*(.+?)\*/g, '<em>$1</em>');
+  // links
+  html = html.replace(/\[([^\]]+)\]\(([^)]+)\)/g, '<a href="$2" target="_blank">$1</a>');
+  // images
+  html = html.replace(/!\[([^\]]*)\]\(([^)]+)\)/g, '<img src="$2" alt="$1" />');
+  // horizontal rule
+  html = html.replace(/^---+$/gm, '<hr>');
+  // blockquote
+  html = html.replace(/^&gt; (.+)$/gm, '<blockquote>$1</blockquote>');
+  // tables (basic)
+  html = html.replace(/^(\|.+\|)[\r\n]+(\|[-| :]+\|)[\r\n]+((?:\|.+\|\n?)+)/gm, (_, head, _sep, body) => {
+    const th = head.split('|').filter(c=>c.trim()).map(c=>`<th>${c.trim()}</th>`).join('');
+    const rows = body.trim().split('\n').map(row => {
+      const tds = row.split('|').filter(c=>c.trim()).map(c=>`<td>${c.trim()}</td>`).join('');
+      return `<tr>${tds}</tr>`;
+    }).join('');
+    return `<table><thead><tr>${th}</tr></thead><tbody>${rows}</tbody></table>`;
+  });
+  // unordered list
+  html = html.replace(/((?:^[-*] .+\n?)+)/gm, block => {
+    const items = block.trim().split('\n').map(l => `<li>${l.replace(/^[-*] /,'')}</li>`).join('');
+    return `<ul>${items}</ul>`;
+  });
+  // ordered list
+  html = html.replace(/((?:^\d+\. .+\n?)+)/gm, block => {
+    const items = block.trim().split('\n').map(l => `<li>${l.replace(/^\d+\. /,'')}</li>`).join('');
+    return `<ol>${items}</ol>`;
+  });
+  // paragraphs (double newline)
+  html = html.replace(/\n{2,}/g, '</p><p>');
+  html = '<p>' + html + '</p>';
+  // clean up around block elements
+  html = html.replace(/<p>(<(?:h[1-6]|ul|ol|table|pre|hr|blockquote))/g, '$1');
+  html = html.replace(/(<\/(?:h[1-6]|ul|ol|table|pre|hr|blockquote)>)<\/p>/g, '$1');
+  html = html.replace(/<p><\/p>/g, '');
+  html = html.replace(/<p>\s*<\/p>/g, '');
+
+  return html;
+}
+
+// ── main load ─────────────────────────────────────────────────────────────────
+async function loadAll() {
+  setStatus('loading', 'Actualizando datos…');
+  filesLoaded = false;
+  try {
+    const [repo, commits] = await Promise.all([
+      api(API),
+      api(API + '/commits?per_page=20')
+    ]);
+    renderStats(repo);
+    renderInfo(repo);
+    renderCommits(commits);
+    // refresh explorer if open
+    if ($('tab-files').classList.contains('active')) navTo('');
+    setStatus('ok', `Actualizado · <b>${new Date().toLocaleTimeString('es-ES')}</b>`);
+  } catch(e) {
+    setStatus('error', `Error: ${e.message}`);
+  }
+}
+
+loadAll();
+</script>
+</body>
+</html>
